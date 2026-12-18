@@ -3,10 +3,21 @@ phases:
   install:
     runtime-versions:
       java: corretto17
-  build:
+      nodejs: 22
+  pre_build:
     commands:
-      - ./gradlew test bootJar
+      - chmod +x library-backend/gradlew
+  build:
+    on-failure: ABORT
+    commands:
+      - cd library-backend && ./gradlew clean test bootJar --no-daemon && cd ..
+      - cd library-manager && npm ci && npm run build && cd ..
+  post_build:
+    commands:
+      - mkdir -p out
+      - cp library-backend/build/libs/library-backend-0.0.1-SNAPSHOT.jar out/app.jar
+      - cp -r library-manager/dist out/frontend
 artifacts:
-  base-directory: dist
+  base-directory: out
   files:
     - '**/*'
